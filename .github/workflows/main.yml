@@ -1,0 +1,30 @@
+name: DevSecOps Pipeline - Secure Scan
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+
+jobs:
+  security-audit:
+    name: Security Analysis
+    # This tells GitHub to use your james@pipeline VM
+    runs-on: self-hosted
+    
+    steps:
+      - name: 1. Checkout Code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # Required for Gitleaks to scan history
+
+      - name: 2. Run Gitleaks (Secret Detection)
+        run: gitleaks detect --source . --verbose --redact
+        # continue-on-error: true # Uncomment this if you want the pipeline to keep going even if secrets are found
+
+      - name: 3. Run Semgrep (SAST)
+        run: semgrep scan --config auto --error
+        
+      - name: 4. Run Snyk (SCA)
+        run: snyk test
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
