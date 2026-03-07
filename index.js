@@ -12,8 +12,7 @@ const orderRoutes = require("./routes/order");
 
 require('dotenv').config();
 
-// snyk:ignore:6dcd1af5-21df-418e-bc12-4b753dd68cea,fb904e71-3378-4531-b638-a7e946b12d68
-const app = express(); // nosemgrep
+const app = express();
 
 // MongoDB connection
 mongoose.connect(process.env.MONGODB_STRING);

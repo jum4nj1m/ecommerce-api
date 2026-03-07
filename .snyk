@@ -1,0 +1,10 @@
+# Snyk (SAST) policy file
+ignore:
+  '6dcd1af5-21df-418e-bc12-4b753dd68cea':
+    - '*':
+        reason: 'X-Powered-By is disabled and Helmet middleware is implemented.'
+        expires: '2027-01-01'
+  'fb904e71-3378-4531-b638-a7e946b12d68':
+    - '*':
+        reason: 'CSRF protection is globally active via @dr.pogodin/csurf fork.'
+        expires: '2027-01-01'
