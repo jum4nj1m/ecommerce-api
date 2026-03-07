@@ -2,7 +2,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
 const cookieParser = require('cookie-parser');
-const csrf = require('@dr.pogodin/csurf');
+const csurf = require('@dr.pogodin/csurf');
 const helmet = require('helmet');
 
 const userRoutes = require("./routes/user");
@@ -24,7 +24,8 @@ db.once('open', () => console.log('Now connected to MongoDB Atlas'));
 // --- MIDDLEWARE ---
 
 // 1. Security Headers (Fixes Snyk: X-Powered-By Header)
-app.use(helmet()); 
+app.disable('x-powered-by'); 
+app.use(helmet());
 
 // 2. Body & Cookie Parsing
 app.use(express.json());
@@ -39,7 +40,7 @@ const corsOptions = {
 app.use(cors(corsOptions));
 
 // 4. CSRF Protection (Fixes Semgrep/Snyk: CSRF Middleware)
-const csrfProtection = csrf({ cookie: true });
+const csrfProtection = csurf({ cookie: true });
 
 // Route to provide the token to your frontend
 app.get("/csrf-token", csrfProtection, (req, res) => {
