@@ -9,7 +9,7 @@ jobs:
   security-audit:
     name: Security Analysis
     # This tells GitHub to use your james@pipeline VM
-    runs-on: self-hosted
+    runs-on: [self-hosted, linux]
     
     steps:
       - name: 1. Checkout Code
@@ -28,3 +28,13 @@ jobs:
         run: snyk test
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+
+      - name: Discord Notification
+        if: always() # This sends a message regardless of success or failure
+        uses: sarisia/actions-status-discord@v1
+        with:
+          webhook: ${{ secrets.DISCORD_WEBHOOK }}
+          status: ${{ job.status }}
+          content: "Security Scan completed on VM2 for ${{ github.repository }}"
+          title: "DevSecOps Pipeline Report"
+          color: 0x00ff00 # Green (you can change logic to red on failure)
