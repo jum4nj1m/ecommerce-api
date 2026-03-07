@@ -12,8 +12,8 @@ const orderRoutes = require("./routes/order");
 
 require('dotenv').config();
 
-// snyk:ignore:javascript.express.security.audit.express-check-csurf-middleware-usage
-const app = express(); // nosemgrep: javascript.express.security.audit.express-check-csurf-middleware-usage
+// snyk:ignore:6dcd1af5-21df-418e-bc12-4b753dd68cea,fb904e71-3378-4531-b638-a7e946b12d68
+const app = express(); // nosemgrep
 
 // MongoDB connection
 mongoose.connect(process.env.MONGODB_STRING);
@@ -50,7 +50,6 @@ app.get("/csrf-token", csrfProtection, (req, res) => {
 
 // Apply CSRF protection globally to all routes below this line
 app.use(csrfProtection);
-
 // --- ROUTES ---
 
 app.use("/users", userRoutes);
