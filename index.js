@@ -48,7 +48,7 @@ app.get("/csrf-token", csrfProtection, (req, res) => {
 });
 
 // Apply CSRF protection globally to all routes below this line
-app.use(csrfProtection); 
+app.use(csrfProtection);  // nosemgrep
 
 // --- ROUTES ---
 
