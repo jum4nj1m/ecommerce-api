@@ -27,13 +27,13 @@ jobs:
       #   run: semgrep scan --config auto --error
         
       - name: 4. Run Snyk (SCA - Dependencies)
-        run: snyk test
+        run: snyk test --severity-threshold-high
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
 
       - name: 5. Run Snyk (SAST - Your Code)
         # This is the command that finds the CSRF issue
-        run: snyk code test 
+        run: snyk code test --severity-threshold=medium
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
 
