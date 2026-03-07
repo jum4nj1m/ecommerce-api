@@ -23,23 +23,29 @@ jobs:
       - name: 2. Run Gitleaks (Secret Detection)
         run: gitleaks detect --source . --verbose --redact
 
-      - name: 3. Run Semgrep (SAST)
-        run: semgrep scan --config auto --error
+      # - name: 3. Run Semgrep (SAST)
+      #   run: semgrep scan --config auto --error
         
-      - name: 4. Run Snyk (SCA)
+      - name: 4. Run Snyk (SCA - Dependencies)
         run: snyk test
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+
+      - name: 5. Run Snyk (SAST - Your Code)
+        # This is the command that finds the CSRF issue
+        run: snyk code test 
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
 
       # --- DEPLOYMENT STAGE (Only runs on push to main/master) ---
       
-      - name: 5. Prepare Production Artifacts
+      - name: 6. Prepare Production Artifacts
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           # VM2 uses its internet to download modules for the offline VM3
           npm install --production
 
-      - name: 6. Internal Sync to VM3 (Offline Staging)
+      - name: 7. Internal Sync to VM3 (Offline Staging)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           # This travels over your 10.10.0.x private network
@@ -51,7 +57,7 @@ jobs:
           
           ssh james@10.10.0.128 "echo 'SUCCESS: New code synced from VM2 pipeline' | wall"
 
-      # - name: 7. Restart API & Health Check
+      # - name: 8. Restart API & Health Check
       #   if: github.event_name == 'push' && github.ref == 'refs/heads/main'
       #   run: |
       #     # Command VM3 to restart via internal SSH
