@@ -1,25 +1,27 @@
-name: DevSecOps Pipeline - Secure Scan
+name: DevSecOps Pipeline - Secure Scan & Deploy
+
 on:
   push:
-    branches: [ "main", "master" ]
+    branches: [ "main"]
   pull_request:
-    branches: [ "main", "master" ]
+    branches: [ "main"]
 
 jobs:
-  security-audit:
-    name: Security Analysis
-    # This tells GitHub to use your james@pipeline VM
+  security-and-deploy:
+    name: Security Analysis & Staging Deployment
+    # This matches your specific VM2 labels
     runs-on: [self-hosted, linux]
     
     steps:
       - name: 1. Checkout Code
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0 # Required for Gitleaks to scan history
+          fetch-depth: 0 # Required for Gitleaks history
+
+      # --- SECURITY SCANNING STAGE ---
 
       - name: 2. Run Gitleaks (Secret Detection)
         run: gitleaks detect --source . --verbose --redact
-        # continue-on-error: true # Uncomment this if you want the pipeline to keep going even if secrets are found
 
       - name: 3. Run Semgrep (SAST)
         run: semgrep scan --config auto --error
@@ -29,12 +31,50 @@ jobs:
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
 
+      # --- DEPLOYMENT STAGE (Only runs on push to main/master) ---
+      
+      - name: 5. Prepare Production Artifacts
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          # VM2 uses its internet to download modules for the offline VM3
+          npm install --production
+
+      - name: 6. Internal Sync to VM3 (Offline Staging)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          # This travels over your 10.10.0.x private network
+          rsync -avz --delete \
+            --exclude '.git' \
+            --exclude '.github' \
+            --exclude '.env' \
+            ./ james@10.10.0.128:~/ecommerce-api/
+          
+          ssh james@10.10.0.128 "echo 'SUCCESS: New code synced from VM2 pipeline' | wall"
+
+      # - name: 7. Restart API & Health Check
+      #   if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      #   run: |
+      #     # Command VM3 to restart via internal SSH
+      #     ssh james@10.10.0.128 "
+      #       cd ~/ecommerce-api && \
+      #       if pm2 list | grep -q 'ecommerce-api'; then
+      #         pm2 restart ecommerce-api --update-env;
+      #       else
+      #         pm2 start server.js --name 'ecommerce-api';
+      #       fi
+      #     "
+      #     # Wait for boot then verify
+      #     sleep 5
+      #     curl -f http://10.10.0.128:3000/health || (echo 'Staging Health Check Failed' && exit 1)
+
+      # --- NOTIFICATION STAGE ---
+
       - name: Discord Notification
-        if: always() # This sends a message regardless of success or failure
+        if: always() 
         uses: sarisia/actions-status-discord@v1
         with:
           webhook: ${{ secrets.DISCORD_WEBHOOK }}
           status: ${{ job.status }}
-          content: "Security Scan completed on VM2 for ${{ github.repository }}"
-          title: "DevSecOps Pipeline Report"
-          color: 0x00ff00 # Green (you can change logic to red on failure)
+          content: "Pipeline finished for ${{ github.repository }} on branch ${{ github.ref_name }}"
+          title: "DevSecOps Deployment Report"
+          color: ${{ job.status == 'success' && '0x00ff00' || '0xff0000' }}
