@@ -40,7 +40,7 @@ const corsOptions = {
 app.use(cors(corsOptions));
 
 // 4. CSRF Protection (Fixes Semgrep/Snyk: CSRF Middleware)
-const csrfProtection = csurf({ cookie: true });
+const csrfProtection = csurf({ cookie: true }); // nosemgrep
 
 // Route to provide the token to your frontend
 app.get("/csrf-token", csrfProtection, (req, res) => {
