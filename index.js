@@ -1,6 +1,8 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
+const cookieParser = require('cookie-parser');
+const csrf = require('@dr.pogodin/csurf');
 
 const userRoutes = require("./routes/user");
 const productRoutes = require("./routes/product");
@@ -11,6 +13,7 @@ require('dotenv').config();
 
 const app = express();
 
+
 // MongoDB connection
 mongoose.connect(process.env.MONGODB_STRING);
 
@@ -20,6 +23,7 @@ db.once('open', () => console.log('Now connected to MongoDB Atlas'));
 
 // Middleware
 app.use(express.json());
+app.use(cookieParser()); // Required for csurf to store/read the secret
 
 const corsOptions = {
     origin: ["http://localhost:8000"],
@@ -28,6 +32,16 @@ const corsOptions = {
 };
 
 app.use(cors(corsOptions));
+
+const csrfProtection = csrf({ cookie: true });
+
+// EVERY route below this line now requires a CSRF token
+app.use(csrfProtection);
+
+// This endpoint lets your frontend (React/Vue/etc.) fetch a fresh token
+app.get("/csrf-token", csrfProtection, (req, res) => {
+    res.json({ csrfToken: req.csrfToken() });
+});
 
 // Routes
 app.use("/users", userRoutes);
@@ -43,5 +57,15 @@ if (require.main === module) {
         console.log(`API is now online on port ${PORT}`);
     });
 }
+
+// Add this just before module.exports
+app.use((err, req, res, next) => {
+    if (err.code === 'EBADCSRFTOKEN') {
+        return res.status(403).json({
+            message: "Form tampered with or session expired (CSRF Error)"
+        });
+    }
+    next(err);
+});
 
 module.exports = { app, mongoose };
