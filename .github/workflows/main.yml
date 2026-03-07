@@ -1,5 +1,9 @@
 name: DevSecOps Pipeline - Secure Scan & Deploy
 
+permissions:
+  contents: read
+  security-events: read
+
 on:
   push:
     branches: [ "main"]
