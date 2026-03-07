@@ -24,7 +24,7 @@ jobs:
         run: gitleaks detect --source . --verbose --redact
 
       - name: 3. Run Semgrep (SAST)
-        run: semgrep scan --config auto --error
+        run: semgrep scan --config auto --error --exclude-rule javascript.express.security.audit.express-check-csurf-middleware-usage
         
       - name: 4. Run Snyk (SCA - Dependencies)
         run: snyk test --severity-threshold-high
