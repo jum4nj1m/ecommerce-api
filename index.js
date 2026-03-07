@@ -33,10 +33,8 @@ const corsOptions = {
 
 app.use(cors(corsOptions));
 
-const csrfProtection = csrf({ cookie: true });
-
 // EVERY route below this line now requires a CSRF token
-app.use(csrfProtection);
+app.use(csrf({ cookie: true }));
 
 // This endpoint lets your frontend (React/Vue/etc.) fetch a fresh token
 app.get("/csrf-token", csrfProtection, (req, res) => {
